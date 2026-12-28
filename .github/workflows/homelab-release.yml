@@ -30,9 +30,16 @@ jobs:
             exit 1
           fi
 
+      # The Go version of the image and of the tools follows go.mod.
+      - name: Go version
+        run: |
+          go_version="$(sed -n 's/^toolchain go//p' go.mod)"
+          [ -n "$go_version" ] || go_version="$(sed -n 's/^go //p' go.mod)"
+          echo "GO_VERSION=${go_version}" >> "$GITHUB_ENV"
+
       - uses: actions/setup-go@7a3fe6cf4cb3a834922a1244abfce67bcef6a0c5 # v6.2.0
         with:
-          go-version: '1.26.5'
+          go-version: ${{ env.GO_VERSION }}
 
       - name: Image reference
         run: |
@@ -49,7 +56,7 @@ jobs:
       - uses: docker/build-push-action@v6
         with:
           build-args: |
-            BUILD_IMG=golang:1.26.5
+            BUILD_IMG=golang:${{ env.GO_VERSION }}
           context: .
           # The homelab machines are x86_64: no arm64 build under QEMU.
           platforms: linux/amd64
